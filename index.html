@@ -79,15 +79,12 @@ h2{font-size:21px;line-height:1.2;margin:0 0 12px}
 .tot{margin-left:auto;text-align:right;font-weight:700;font-size:17px;line-height:1.25}
 .tot small{display:block;font-size:13px;font-weight:600;color:var(--bad)}
 .chip{min-height:38px;padding:4px 13px;border-radius:999px;border:1.5px solid var(--line);background:none;font-size:14px;font-weight:600}
-.st-baru{border-color:var(--leaf)}
-.st-dimasak{background:#e7c873;border-color:#e7c873;color:#2b170c}
-.st-siap{background:var(--brown);border-color:var(--brown);color:var(--onb)}
-.st-terkirim{background:var(--leaf);border-color:var(--leaf);color:#fff}
-.pb-belum{border-color:var(--bad);color:var(--bad)}
-.pb-dp{border-color:var(--dp);color:var(--dp)}
-.pb-lunas{background:var(--ok);border-color:var(--ok);color:var(--onb)}
+.tg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.tgl{min-height:46px;padding:6px 10px;border-radius:12px;border:1.5px solid var(--bad);background:none;color:var(--bad);font-size:14px;font-weight:700;line-height:1.25;text-align:center}
+.tgl small{display:block;font-size:12px;font-weight:600;opacity:.85}
+.tgl.dp{border-color:var(--dp);color:var(--dp)}
+.tgl.on{background:var(--ok);border-color:var(--ok);color:var(--onb)}
 .edit{border:0;text-decoration:underline;color:var(--mut)}
-.beres{border-color:var(--ok);color:var(--ok);background:none}
 .badge{display:inline-block;background:var(--ok);color:var(--onb);font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;margin-left:6px;vertical-align:2px}
 .inst{display:block;font-size:14px;color:var(--mut);font-weight:500}
 .by{width:100%;font-size:13px;color:var(--mut);margin-top:2px}
@@ -268,8 +265,6 @@ const addMonth=(m,n)=>{const d=parse(m+'-01');d.setMonth(d.getMonth()+n);return 
 const lastDay=m=>{const d=parse(m+'-01');d.setMonth(d.getMonth()+1);d.setDate(0);return ymd(d)};
 const digits=s=>+String(s).replace(/\D/g,'')||0;
 const kata=n=>{n=+n||0;if(!n)return'';const f=x=>x.toLocaleString('id-ID',{maximumFractionDigits:2});return n>=1e9?f(n/1e9)+' miliar':n>=1e6?f(n/1e6)+' juta':n>=1e3?f(n/1e3)+' ribu':f(n)+' rupiah'};
-const STAT=['baru','dimasak','siap','terkirim'];
-const SLAB={baru:'Baru',dimasak:'Dimasak',siap:'Siap',terkirim:'Sudah diambil'};
 const store={get:k=>{try{return localStorage.getItem(k)}catch(_){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}}};
 
 let me='',today=ymd(new Date()),cur=today,mon=today.slice(0,7),allTime=store.get('dd_all')!=='0',mode=store.get('dd_mode')||'hari',
@@ -370,17 +365,16 @@ function visible(){
 }
 function slip(o){
   const p=payOf(o),v=valOf(o);
-  const payTxt=p==='dp'?'DP '+rp(paidOf(o)):PLAB[p];
-  const done=isDone(o);
+  const done=isDone(o),amb=o.status==='terkirim';
   return `<article class="slip p-${p}${done?' done':''}">
     <div class="shead"><span class="who">${esc(o.nama)}${done?'<span class="badge">✓ Beres</span>':''}${o.institusi?`<span class="inst">${esc(o.institusi)}</span>`:''}</span>${o.jam?`<span class="jam num">${esc(o.jam)}</span>`:''}</div>
     <ul class="items">${(o.items||[]).map(i=>`<li><span>${esc(qt(i))} ${esc(i.menu)}${esc(isiT(i))}</span><span class="num">${rp((+i.qty||0)*(+i.harga||0))}</span></li>`).join('')}</ul>
     ${o.catatan?`<div class="cat">${esc(o.catatan)}</div>`:''}
+    <div class="tg2">
+      <button class="tgl${amb?' on':''}" data-amb="${esc(o.id)}" aria-pressed="${amb}">${amb?'✓ Sudah diambil':'📦 Belum diambil'}<small>${amb?'ketuk untuk batalkan':'ketuk jika sudah diambil'}</small></button>
+      <button class="tgl${p==='lunas'?' on':p==='dp'?' dp':''}" data-pb="${esc(o.id)}" aria-pressed="${p==='lunas'}">${p==='lunas'?'✓ Lunas':p==='dp'?'💰 DP '+rp(paidOf(o)):'💰 Belum bayar'}<small>${p==='lunas'?'ketuk untuk batalkan':'ketuk jika sudah lunas'}</small></button>
+    </div>
     <div class="sfoot">
-      <button class="chip st-${esc(STAT.includes(o.status)?o.status:'baru')}" data-st="${esc(o.id)}" title="Ketuk untuk ganti status">${esc(SLAB[o.status]||'Baru')}</button>
-      <button class="chip pb-${p}" data-pb="${esc(o.id)}" title="Ketuk untuk tandai lunas / belum">${esc(payTxt)}</button>
-      ${p!=='lunas'&&v>0?`<button class="chip beres" data-ln="${esc(o.id)}">Tandai lunas</button>`:''}
-      ${done?'':`<button class="chip beres" data-br="${esc(o.id)}">Tandai beres</button>`}
       <button class="chip edit" data-ed="${esc(o.id)}">Ubah</button>
       <span class="tot num">${rp(v)}${p!=='lunas'&&v>0?`<small>sisa ${rp(dueOf(o))}</small>`:''}</span>
       ${o.dicatatOleh||o.diubahOleh?`<span class="by">${o.dicatatOleh?'Dicatat '+esc(o.dicatatOleh):''}${o.diubahOleh?(o.dicatatOleh?' · ':'')+'terakhir diubah '+esc(o.diubahOleh)+(o.diubah?' ('+esc(String(o.diubah).slice(5).replace('-','/'))+')':''):''}</span>`:''}
@@ -577,15 +571,15 @@ $('#del').onclick=async()=>{
 $('#list').addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.dataset.cust!=null){mode='rekap';store.set('dd_mode',mode);allTime=true;filter='semua';q=t.dataset.cust;$('#q').value=q;load();return}
-  const id=t.dataset.st||t.dataset.pb||t.dataset.ed||t.dataset.br||t.dataset.ln;const o=orders.find(x=>x.id===id);if(!o)return;
+  const id=t.dataset.amb||t.dataset.pb||t.dataset.ed;const o=orders.find(x=>x.id===id);if(!o)return;
   if(t.dataset.ed)return openForm(o);
   const before={status:o.status,dibayar:o.dibayar,diubahOleh:o.diubahOleh,diubah:o.diubah};
   if(me)o.diubahOleh=me;
   try{
-    if(t.dataset.ln){o.dibayar=valOf(o);render();toast('Ditandai lunas');await call('ubahBayar',id,o.dibayar)}
-    else if(t.dataset.br){o.status='terkirim';o.dibayar=Math.max(paidOf(o),valOf(o));render();toast('Ditandai beres: sudah diambil & lunas');await call('tandaiBeres',id)}
-    else if(t.dataset.st){o.status=STAT[(STAT.indexOf(o.status)+1)%STAT.length];render();await call('ubahStatus',id,o.status)}
-    else{o.dibayar=payOf(o)==='lunas'?0:valOf(o);render();toast(o.dibayar?'Ditandai lunas':'Ditandai belum bayar');await call('ubahBayar',id,o.dibayar)}
+    if(t.dataset.amb){o.status=o.status==='terkirim'?'baru':'terkirim';render();toast(o.status==='terkirim'?'Ditandai sudah diambil'+(isDone(o)?' · pesanan beres ✓':''):'Ditandai belum diambil');await call('ubahStatus',id,o.status)}
+    else{
+      if(payOf(o)==='lunas'){o.dibayar=o._dpSebelum||0;delete o._dpSebelum}else{if(paidOf(o)>0)o._dpSebelum=paidOf(o);o.dibayar=valOf(o)}
+      render();toast(payOf(o)==='lunas'?'Ditandai lunas'+(isDone(o)?' · pesanan beres ✓':''):payOf(o)==='dp'?'Dikembalikan ke DP':'Ditandai belum bayar');await call('ubahBayar',id,o.dibayar)}
   }catch(err){Object.assign(o,before);render();if(!needPin(err))toast('Gagal mengubah: '+errText(err))}
 });
 $('#filters').addEventListener('click',e=>{const b=e.target.closest('button');if(b){filter=b.dataset.f;renderRekap()}});
