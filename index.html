@@ -450,7 +450,7 @@ function sugShow(){
   ul.innerHTML=S.map((p,i)=>`<li role="option"><button type="button" data-i="${pel.indexOf(p)}">${esc(p.nama)}<small>${p.institusi?esc(p.institusi)+' · ':''}${p.n} pesanan</small></button></li>`).join('');
   ul.hidden=false;$('#fNama').setAttribute('aria-expanded','true');
 }
-const UNIT0=['porsi','box','pcs','buah','paket','tumpeng','loyang','kg','liter','cup','pack','tray'];
+const UNIT0=(Array.isArray(CFG.SATUAN)&&CFG.SATUAN.length?CFG.SATUAN:['porsi','box','pcs','buah','paket','tumpeng','loyang','kg','liter','cup','pack','tray']).map(String);
 const qt=i=>i.satuan?`${i.qty} ${i.satuan}`:`${i.qty}×`;
 const isiT=i=>+i.isi?` (isi ${i.isi})`:'';
 function units(){const L=[];const add=u=>{u=String(u||'').trim();if(u&&!L.some(x=>x.toLowerCase()===u.toLowerCase()))L.push(u)};
@@ -487,7 +487,7 @@ function itemRow(i={}){
   <div class="hw"><input class="h" inputmode="numeric" placeholder="Harga per satuan" aria-label="Harga per satuan (Rp)"><div class="hk"></div></div>
   <button type="button" class="rm" aria-label="Hapus baris menu">×</button>`;
   d.querySelector('.m').value=i.menu||'';d.querySelector('.q').value=i.qty||'';d.querySelector('.n').value=i.isi||'';
-  unitOptions(d.querySelector('.us'),i.menu?(i.satuan||''):'porsi');
+  unitOptions(d.querySelector('.us'),i.menu?(i.satuan||''):(UNIT0[0]||''));
   d.querySelector('.h').value=i.harga?(+i.harga).toLocaleString('id-ID'):'';
   $('#items').appendChild(d);
 }
